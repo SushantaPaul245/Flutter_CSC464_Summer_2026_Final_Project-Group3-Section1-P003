@@ -1,0 +1,45 @@
+# =============================================================================
+# TASK: Project configuration file.
+# This declares the app name, the Dart SDK version, and every package the
+# P003 E-commerce Mini Shopping Cart needs to run.
+# =============================================================================
+name: ecommerce_mini_cart
+description: "P003 - E-commerce Mini Shopping Cart (Flutter + Firebase Firestore)"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # TASK: Firebase core - initialises the connection between the app and the
+  # Firebase project. Nothing Firebase-related works without this.
+  firebase_core: ^3.6.0
+
+  # TASK: Cloud Firestore - the NoSQL database that stores the /products and
+  # /orders collections described in the project brief.
+  cloud_firestore: ^5.4.4
+
+  # TASK: Provider - state management. Used to hold the shopping cart in memory
+  # and rebuild the UI automatically whenever the cart changes.
+  provider: ^6.1.2
+
+  # TASK: Intl - formats prices ($1,299.00) and order dates (13 Aug 2026, 4:05 PM).
+  intl: ^0.19.0
+
+  # TASK: Cached network image - downloads product images from URLs (Unsplash)
+  # and caches them so the catalog does not re-download on every scroll.
+  cached_network_image: ^3.4.1
+
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

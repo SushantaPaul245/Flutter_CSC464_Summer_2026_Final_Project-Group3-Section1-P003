@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "982989318516",
+    "project_id": "e-commerce-mini-shopping-15581",
+    "storage_bucket": "e-commerce-mini-shopping-15581.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:982989318516:android:ec3dc9d26e0cfd050de421",
+        "android_client_info": {
+          "package_name": "com.example.ecommerce_mini_cart"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAh-Fs2IRPeXb6ykn-MlpO1oANmfDAwIyc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

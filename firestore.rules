@@ -1,0 +1,111 @@
+// =============================================================================
+// TASK: Firestore security rules for the P003 Mini Cart app, including payment.
+//
+// Paste into: Firebase console -> Firestore Database -> Rules -> Publish.
+//
+// WARNING: reads are open because the project has no authentication, which is
+// fine for a coursework demo and wrong for anything real. Anyone with your
+// project ID can read every order. Adding Firebase Auth and scoping orders by
+// userId is the first thing to do if this ever goes live.
+//
+// The payment rules below are the part that matters most: a client can create
+// an order and can never mark it paid. Only the Cloud Function can, because it
+// uses the Admin SDK, which bypasses these rules entirely.
+// =============================================================================
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // TASK: PRODUCT CATALOG.
+    // Public read. Writes are open only so the seeder button works during
+    // development - set `allow write: if false;` once your catalog is loaded.
+    // -------------------------------------------------------------------------
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // -------------------------------------------------------------------------
+    // TASK: ORDERS.
+    // -------------------------------------------------------------------------
+    match /orders/{orderId} {
+
+      allow read: if true;
+
+      // TASK: CREATE - the checkout screen writing a new order.
+      // The shape is enforced so a malformed or hostile document is rejected
+      // before it lands.
+      allow create: if request.resource.data.keys().hasAll([
+                        'customerName',
+                        'customerPhone',
+                        'customerAddress',
+                        'items',
+                        'total',
+                        'status',
+                        'createdAt',
+                        'payment'
+                      ])
+                    && request.resource.data.customerName is string
+                    && request.resource.data.customerName.size() > 1
+                    && request.resource.data.items is list
+                    && request.resource.data.items.size() > 0
+                    && request.resource.data.total is number
+                    && request.resource.data.total >= 0
+                    && request.resource.data.status == 'placed'
+
+                    // TASK: THE KEY RULE. A newly created order must be
+                    // UNPAID. Without this line a client could create an order
+                    // with payment.status already set to "paid" and walk off
+                    // with the goods.
+                    && request.resource.data.payment.status == 'pending'
+                    && request.resource.data.payment.amount
+                         == request.resource.data.total;
+
+      // TASK: UPDATE - what a client is allowed to change after creation.
+      //
+      // Two narrow cases only:
+      //   1. the status field, for the demo status picker
+      //   2. the payment map, but ONLY to "failed" - a client may report that
+      //      a payment did not work, never that one succeeded
+      //
+      // Marking an order paid is done exclusively by the Cloud Function via the
+      // Admin SDK, which is not subject to these rules. That is the whole point
+      // of the split: the thing that moves money is the thing the client cannot
+      // reach.
+      allow update: if
+        // TASK: Case 1 - status only.
+        (request.resource.data.diff(resource.data)
+           .affectedKeys().hasOnly(['status']))
+        ||
+        // TASK: Case 2 - payment map, restricted to a failure report.
+        (request.resource.data.diff(resource.data)
+           .affectedKeys().hasOnly(['payment'])
+         && request.resource.data.payment.status in ['pending', 'failed']
+         // TASK: An already-paid order is frozen. No client write can touch it.
+         && resource.data.payment.status != 'paid'
+         // TASK: The amount can never be edited downward after the fact.
+         && request.resource.data.payment.amount == resource.data.total);
+
+      // TASK: Orders are a financial record. Nothing deletes them from the app.
+      allow delete: if false;
+
+      // -----------------------------------------------------------------------
+      // TASK: DEMO MODE ONLY.
+      //
+      // The sandbox simulator in the app writes payment.status = "paid" from
+      // the client, which the update rule above correctly refuses. If you are
+      // running with useSandboxSimulator = true and want the demo to complete
+      // end to end, uncomment the single line below.
+      //
+      // DELETE IT before you point the app at a real gateway. With this line
+      // active, any client can mark any order paid.
+      //
+      // allow update: if request.resource.data.diff(resource.data)
+      //                    .affectedKeys().hasOnly(['payment', 'paidAt', 'status']);
+      // -----------------------------------------------------------------------
+    }
+  }
+}
